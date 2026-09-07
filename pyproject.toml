@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sideeffectmap"
+version = "0.1.0"
+description = "A black-box filesystem side-effect recorder for commands and agent tools"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "SamAlpha1" }]
+keywords = ["agents", "audit", "filesystem", "reproducibility", "security"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Testing",
+]
+
+[project.scripts]
+sideeffectmap = "sideeffectmap.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sideeffectmap"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
