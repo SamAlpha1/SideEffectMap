@@ -41,6 +41,18 @@ class CoreTests(unittest.TestCase):
             (ignored / "x.js").write_text("x", encoding="utf-8")
             self.assertEqual(snapshot(root), {})
 
+    def test_snapshot_does_not_follow_file_symlinks(self):
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as outside:
+            root = Path(folder)
+            external = Path(outside) / "external.txt"
+            external.write_text("outside", encoding="utf-8")
+            link = root / "linked.txt"
+            try:
+                link.symlink_to(external)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable on this platform")
+            self.assertEqual(snapshot(root), {})
+
 
 if __name__ == "__main__":
     unittest.main()
