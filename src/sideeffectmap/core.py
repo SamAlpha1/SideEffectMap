@@ -86,12 +86,13 @@ def _effect_hash(effects: dict[str, Any]) -> str:
     return sha256(canonical).hexdigest()
 
 
-def _bounded_output(value: str | bytes | None, limit: int) -> str:
-    if not value or limit == 0:
+def _read_bounded_output(handle: Any, limit: int) -> str:
+    if limit == 0:
         return ""
-    if isinstance(value, bytes):
-        value = value.decode("utf-8", errors="replace")
-    return value[-limit:]
+    handle.seek(0, os.SEEK_END)
+    size = handle.tell()
+    handle.seek(max(0, size - limit), os.SEEK_SET)
+    return handle.read(limit).decode("utf-8", errors="replace")
 
 
 def run_and_measure(
@@ -117,25 +118,26 @@ def run_and_measure(
     before = snapshot(base, excludes=patterns)
     started = time.monotonic()
     timed_out = False
-    try:
-        completed = subprocess.run(
-            command,
-            cwd=base,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            shell=False,
-            env=os.environ.copy(),
-            check=False,
-        )
-        exit_code = completed.returncode
-        stdout = _bounded_output(completed.stdout, output_limit)
-        stderr = _bounded_output(completed.stderr, output_limit)
-    except subprocess.TimeoutExpired as exc:
-        timed_out = True
-        exit_code = 124
-        stdout = _bounded_output(exc.stdout, output_limit)
-        stderr = _bounded_output(exc.stderr, output_limit)
+    import tempfile
+
+    with tempfile.TemporaryFile() as stdout_file, tempfile.TemporaryFile() as stderr_file:
+        try:
+            completed = subprocess.run(
+                command,
+                cwd=base,
+                stdout=stdout_file,
+                stderr=stderr_file,
+                timeout=timeout,
+                shell=False,
+                env=os.environ.copy(),
+                check=False,
+            )
+            exit_code = completed.returncode
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            exit_code = 124
+        stdout = _read_bounded_output(stdout_file, output_limit)
+        stderr = _read_bounded_output(stderr_file, output_limit)
     duration_ms = round((time.monotonic() - started) * 1000, 3)
     after = snapshot(base, excludes=patterns)
     effects = diff_snapshots(before, after)
