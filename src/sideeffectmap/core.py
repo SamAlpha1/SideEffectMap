@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 from fnmatch import fnmatchcase
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import stat
@@ -39,7 +40,11 @@ def snapshot(
     excludes: Iterable[str] = DEFAULT_EXCLUDES,
     max_hash_bytes: int = 16 * 1024 * 1024,
 ) -> dict[str, FileState]:
+    if isinstance(max_hash_bytes, bool) or not isinstance(max_hash_bytes, int) or max_hash_bytes < 0:
+        raise ValueError("max_hash_bytes must be a non-negative integer")
     base = Path(root).resolve()
+    if not base.is_dir():
+        raise ValueError(f"root must be an existing directory: {base}")
     states: dict[str, FileState] = {}
     for path in base.rglob("*"):
         if not path.is_file() or path.is_symlink():
@@ -86,9 +91,15 @@ def run_and_measure(
     timeout: float = 60.0,
     output_limit: int = 20_000,
 ) -> dict[str, Any]:
-    if not command:
-        raise ValueError("command cannot be empty")
+    if not isinstance(command, list) or not command or any(not isinstance(part, str) or not part for part in command):
+        raise ValueError("command must be a non-empty list of non-empty strings")
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("timeout must be a finite positive number")
+    if isinstance(output_limit, bool) or not isinstance(output_limit, int) or output_limit < 0:
+        raise ValueError("output_limit must be a non-negative integer")
     base = Path(root).resolve()
+    if not base.is_dir():
+        raise ValueError(f"root must be an existing directory: {base}")
     before = snapshot(base, excludes=excludes)
     started = time.monotonic()
     timed_out = False
