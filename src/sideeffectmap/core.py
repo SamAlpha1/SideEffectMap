@@ -83,6 +83,14 @@ def _effect_hash(effects: dict[str, Any]) -> str:
     return sha256(canonical).hexdigest()
 
 
+def _bounded_output(value: str | bytes | None, limit: int) -> str:
+    if not value or limit == 0:
+        return ""
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", errors="replace")
+    return value[-limit:]
+
+
 def run_and_measure(
     root: str | Path,
     command: list[str],
@@ -115,17 +123,13 @@ def run_and_measure(
             check=False,
         )
         exit_code = completed.returncode
-        stdout = completed.stdout[-output_limit:]
-        stderr = completed.stderr[-output_limit:]
+        stdout = _bounded_output(completed.stdout, output_limit)
+        stderr = _bounded_output(completed.stderr, output_limit)
     except subprocess.TimeoutExpired as exc:
         timed_out = True
         exit_code = 124
-        stdout = (exc.stdout or "")[-output_limit:]
-        stderr = (exc.stderr or "")[-output_limit:]
-        if isinstance(stdout, bytes):
-            stdout = stdout.decode("utf-8", errors="replace")
-        if isinstance(stderr, bytes):
-            stderr = stderr.decode("utf-8", errors="replace")
+        stdout = _bounded_output(exc.stdout, output_limit)
+        stderr = _bounded_output(exc.stderr, output_limit)
     duration_ms = round((time.monotonic() - started) * 1000, 3)
     after = snapshot(base, excludes=excludes)
     effects = diff_snapshots(before, after)
