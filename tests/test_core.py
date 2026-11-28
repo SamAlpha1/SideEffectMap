@@ -50,6 +50,16 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(len(report["stdout"]), 4)
             self.assertTrue(report["stdout"].endswith("ij" + chr(10)))
 
+    def test_large_subprocess_output_is_truncated_to_configured_tail(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = run_and_measure(
+                folder,
+                [sys.executable, "-c", "print('x' * 2_000_000)"],
+                output_limit=32,
+            )
+            self.assertEqual(len(report["stdout"]), 32)
+            self.assertTrue(report["stdout"].endswith("x" * 31 + chr(10)))
+
     def test_generator_excludes_apply_to_before_and_after_snapshots(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
