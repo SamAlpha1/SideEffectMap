@@ -47,7 +47,7 @@ class CoreTests(unittest.TestCase):
             report = run_and_measure(folder, [
                 sys.executable, "-c", "print('abcdefghij')",
             ], output_limit=4)
-            self.assertEqual(report["stdout"], "hij\\n")
+            self.assertEqual(report["stdout"], "hij\n")
 
     def test_excluded_directory_is_not_reported(self):
         with tempfile.TemporaryDirectory() as folder:
