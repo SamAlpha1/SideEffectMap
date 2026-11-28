@@ -50,6 +50,23 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(len(report["stdout"]), 4)
             self.assertTrue(report["stdout"].endswith("ij" + chr(10)))
 
+    def test_generator_excludes_apply_to_before_and_after_snapshots(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "node_modules").mkdir()
+            report = run_and_measure(
+                root,
+                [sys.executable, "-c",
+                 "from pathlib import Path; Path('node_modules/ignored.js').write_text('x')"],
+                excludes=(item for item in ("node_modules",)),
+            )
+            self.assertEqual(report["summary"], {"created": 0, "modified": 0, "deleted": 0})
+
+    def test_snapshot_rejects_invalid_exclude_patterns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError, "exclude patterns"):
+                snapshot(folder, excludes=("",))
+
     def test_excluded_directory_is_not_reported(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
