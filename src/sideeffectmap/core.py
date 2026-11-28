@@ -42,6 +42,9 @@ def snapshot(
 ) -> dict[str, FileState]:
     if isinstance(max_hash_bytes, bool) or not isinstance(max_hash_bytes, int) or max_hash_bytes < 0:
         raise ValueError("max_hash_bytes must be a non-negative integer")
+    patterns = tuple(excludes)
+    if any(not isinstance(pattern, str) or not pattern for pattern in patterns):
+        raise ValueError("exclude patterns must be non-empty strings")
     base = Path(root).resolve()
     if not base.is_dir():
         raise ValueError(f"root must be an existing directory: {base}")
@@ -50,7 +53,7 @@ def snapshot(
         if not path.is_file() or path.is_symlink():
             continue
         relative = path.relative_to(base)
-        if _excluded(relative, excludes):
+        if _excluded(relative, patterns):
             continue
         info = path.stat()
         digest = sha256(path.read_bytes()).hexdigest() if info.st_size <= max_hash_bytes else None
@@ -105,10 +108,13 @@ def run_and_measure(
         raise ValueError("timeout must be a finite positive number")
     if isinstance(output_limit, bool) or not isinstance(output_limit, int) or output_limit < 0:
         raise ValueError("output_limit must be a non-negative integer")
+    patterns = tuple(excludes)
+    if any(not isinstance(pattern, str) or not pattern for pattern in patterns):
+        raise ValueError("exclude patterns must be non-empty strings")
     base = Path(root).resolve()
     if not base.is_dir():
         raise ValueError(f"root must be an existing directory: {base}")
-    before = snapshot(base, excludes=excludes)
+    before = snapshot(base, excludes=patterns)
     started = time.monotonic()
     timed_out = False
     try:
@@ -131,7 +137,7 @@ def run_and_measure(
         stdout = _bounded_output(exc.stdout, output_limit)
         stderr = _bounded_output(exc.stderr, output_limit)
     duration_ms = round((time.monotonic() - started) * 1000, 3)
-    after = snapshot(base, excludes=excludes)
+    after = snapshot(base, excludes=patterns)
     effects = diff_snapshots(before, after)
     return {
         "schema": "sideeffectmap-report-v1",
