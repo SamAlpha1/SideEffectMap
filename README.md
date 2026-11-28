@@ -52,6 +52,16 @@ Exit codes preserve the wrapped command's exit code. `10` means `--fail-on-chang
 
 Version 0.1 measures regular-file changes beneath the selected root. It does not claim to trace network calls, kernel activity, registry writes, or files outside that root. Run untrusted commands inside a real sandbox; SideEffectMap is an observer, not containment.
 
+## Part of a layered agent-security workflow
+
+SideEffectMap is the **measurement layer** in a complementary toolkit:
+
+1. [ProvenanceLint](https://github.com/SamAlpha1/ProvenanceLint) checks agent instructions and MCP configuration before use.
+2. [ActionCage](https://github.com/SamAlpha1/ActionCage) evaluates proposed tool calls against deterministic policy.
+3. SideEffectMap observes filesystem changes during controlled command execution.
+
+Measurement is not containment: SideEffectMap does not stop network activity or writes outside the selected root. Use a real sandbox and least-privilege environment for untrusted commands.
+
 ## Development
 
 ```bash
