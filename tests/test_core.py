@@ -33,6 +33,22 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(report["effects"]["created"][0]["path"], "made.txt")
             self.assertEqual(len(report["effects_sha256"]), 64)
 
+    def test_output_limit_zero_suppresses_stdout_and_stderr(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = run_and_measure(folder, [
+                sys.executable, "-c",
+                "import sys; print('visible stdout'); print('visible stderr', file=sys.stderr)",
+            ], output_limit=0)
+            self.assertEqual(report["stdout"], "")
+            self.assertEqual(report["stderr"], "")
+
+    def test_output_limit_keeps_only_trailing_characters(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = run_and_measure(folder, [
+                sys.executable, "-c", "print('abcdefghij')",
+            ], output_limit=4)
+            self.assertEqual(report["stdout"], "hij\\n")
+
     def test_excluded_directory_is_not_reported(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
