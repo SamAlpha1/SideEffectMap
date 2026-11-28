@@ -41,6 +41,33 @@ class CoreTests(unittest.TestCase):
             (ignored / "x.js").write_text("x", encoding="utf-8")
             self.assertEqual(snapshot(root), {})
 
+
+    def test_run_and_measure_rejects_invalid_timeout(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for timeout in (0, -1, float("nan"), float("inf")):
+                with self.subTest(timeout=timeout):
+                    with self.assertRaisesRegex(ValueError, "timeout"):
+                        run_and_measure(folder, [sys.executable, "-c", "pass"], timeout=timeout)
+
+    def test_run_and_measure_rejects_invalid_output_limit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for output_limit in (-1, 1.5, True):
+                with self.subTest(output_limit=output_limit):
+                    with self.assertRaisesRegex(ValueError, "output_limit"):
+                        run_and_measure(folder, [sys.executable, "-c", "pass"], output_limit=output_limit)
+
+    def test_run_and_measure_rejects_invalid_command(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for command in ([], "echo hi", [sys.executable, ""]):
+                with self.subTest(command=command):
+                    with self.assertRaisesRegex(ValueError, "command"):
+                        run_and_measure(folder, command)
+
+    def test_snapshot_rejects_negative_hash_limit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError, "max_hash_bytes"):
+                snapshot(folder, max_hash_bytes=-1)
+
     def test_snapshot_does_not_follow_file_symlinks(self):
         with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as outside:
             root = Path(folder)
